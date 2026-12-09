@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, Sparkles, X } from "lucide-react";
+import { ArrowRight, Sparkles, X } from "lucide-react";
 import {
   clearTutorialState,
   getTutorialSteps,
@@ -53,7 +53,7 @@ export default function SetupTutorialOverlay() {
       matchesTutorialHref(pathname, currentSearch, step.href)
     );
 
-    if (matchedStepIndex > 0 && matchedStepIndex !== nextTutorial.stepIndex) {
+    if (matchedStepIndex >= 0 && matchedStepIndex !== nextTutorial.stepIndex) {
       const synced = { ...nextTutorial, stepIndex: matchedStepIndex };
       saveTutorialState(synced);
       setTutorial(synced);
@@ -67,7 +67,7 @@ export default function SetupTutorialOverlay() {
   const activeStep = tutorial ? steps[tutorial.stepIndex] : null;
   const isVisible = Boolean(tutorial?.active && activeStep);
 
-  if (!isVisible || !activeStep) return null;
+  if (!isVisible || !activeStep || !/^\/(course\/|student-space(?:\/|$))/.test(pathname)) return null;
 
   const onExpectedPage = matchesTutorialHref(
     pathname,
@@ -75,7 +75,6 @@ export default function SetupTutorialOverlay() {
     activeStep.href
   );
   const isLastStep = tutorial!.stepIndex >= steps.length - 1;
-  const isSelectionStep = activeStep.id === "pick-course" && !tutorial?.targets;
 
   function updateTutorial(nextState: TutorialState | null) {
     setTutorial(nextState);
@@ -88,9 +87,7 @@ export default function SetupTutorialOverlay() {
 
   function handleDismiss() {
     updateTutorial(null);
-    if (normalizePath(pathname) === "/onboarding") {
-      router.push("/dashboard");
-    }
+    router.push("/onboarding");
   }
 
   function handlePrimaryAction() {
@@ -101,14 +98,9 @@ export default function SetupTutorialOverlay() {
       return;
     }
 
-    if (isSelectionStep) {
-      updateTutorial(null);
-      return;
-    }
-
     if (isLastStep) {
       updateTutorial(null);
-      router.push("/dashboard");
+      router.push("/onboarding");
       return;
     }
 
@@ -164,25 +156,6 @@ export default function SetupTutorialOverlay() {
 
           <p className="mt-4 text-sm leading-7 app-copy">{activeStep.description}</p>
 
-          <div className="mt-4 rounded-2xl border px-4 py-3 text-sm leading-6" style={{ borderColor: "var(--line)", background: "var(--panel-muted)", color: "var(--text-muted)" }}>
-            {onExpectedPage
-              ? "You can see the real page behind this popup. Take a second to look around, then keep moving."
-              : "This step lives on another page. Use the button below and the tutorial will take you there."}
-          </div>
-
-          <div className="mt-5 flex items-start gap-3 rounded-2xl border px-4 py-3" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--accent)" }} />
-            <div className="text-sm leading-6">
-              {tutorial?.targets ? (
-                <span className="app-copy">
-                  {tutorial.targets.courseName} · {tutorial.targets.unitName}
-                </span>
-              ) : (
-                <span className="app-copy">Choose your classes, then pick one of them for the walkthrough.</span>
-              )}
-            </div>
-          </div>
-
           <div className="mt-5 flex flex-col gap-3 sm:flex-row">
             <button
               type="button"
@@ -196,13 +169,7 @@ export default function SetupTutorialOverlay() {
               onClick={handlePrimaryAction}
               className="app-primary-button inline-flex flex-1 items-center justify-center gap-2 px-4 py-3 text-sm"
             >
-              {isSelectionStep && onExpectedPage
-                ? activeStep.ctaLabel
-                : isLastStep && onExpectedPage
-                  ? "Finish tutorial"
-                  : onExpectedPage
-                    ? activeStep.ctaLabel
-                    : "Take me there"}
+              {onExpectedPage ? isLastStep ? "Choose my courses" : "Next" : "Resume tutorial"}
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>

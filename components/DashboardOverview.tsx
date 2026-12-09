@@ -52,7 +52,7 @@ export default function DashboardOverview({
         <h1 className="app-title">Study overview</h1>
         <div className="flex items-center gap-4 text-sm app-muted">
           {today && <time>{today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</time>}
-          {isGuest && <Link href="/sign-up" className="theme-accent font-semibold hover:underline">Sign up to save progress</Link>}
+          {isGuest && <Link href={courses.length ? "/sign-up?redirect_url=%2Fdashboard" : "/sign-up"} className="theme-accent font-semibold hover:underline">Sign up to save progress</Link>}
         </div>
       </header>
 

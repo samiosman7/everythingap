@@ -1,4 +1,4 @@
-export const SETUP_TUTORIAL_KEY = "everythingap_setup_tutorial_v1";
+export const SETUP_TUTORIAL_KEY = "everythingap_setup_tutorial_v2";
 
 export type TutorialTargets = {
   courseName: string;
@@ -14,6 +14,7 @@ export type TutorialTargets = {
   unitExamHref: string;
   unitReflectionHref: string;
   fullExamHref?: string | null;
+  available?: { chapterQuiz: boolean; flashcards: boolean; keyConcepts: boolean; unitExam: boolean };
 };
 
 export type TutorialState = {
@@ -63,20 +64,23 @@ export function createTutorialState(targets?: TutorialTargets): TutorialState {
 }
 
 export function getTutorialSteps(targets?: TutorialTargets): TutorialStep[] {
-  const baseSteps: TutorialStep[] = [
-    {
-      id: "pick-course",
-      href: "/onboarding?tutorial=1",
-      title: "Pick at least one AP course",
-      description:
-        "Choose the class you actually need right now. Once you save it, the tutorial will walk you through the real study flow inside that course.",
-      ctaLabel: "Okay, I’ll pick one",
-    },
-  ];
-
-  if (!targets) return baseSteps;
+  if (!targets) return [];
 
   const walkthrough: TutorialStep[] = [
+    {
+      id: "course",
+      href: targets.courseHref,
+      title: "Explore " + targets.courseName,
+      description: "The course page lists its units and links to the full practice exam when one is available.",
+      ctaLabel: "Open a unit",
+    },
+    {
+      id: "unit",
+      href: targets.unitHref,
+      title: targets.unitName,
+      description: "Each unit groups its lessons, flashcards, key concepts, and practice in one place.",
+      ctaLabel: "Open chapter notes",
+    },
     {
       id: "chapter-notes",
       href: targets.chapterNotesHref,
@@ -146,7 +150,16 @@ export function getTutorialSteps(targets?: TutorialTargets): TutorialStep[] {
     });
   }
 
-  return [...baseSteps, ...walkthrough];
+  const availability = targets.available;
+  if (!availability) return walkthrough;
+
+  const optionalSteps: Partial<Record<string, boolean>> = {
+    "chapter-quiz": availability.chapterQuiz,
+    flashcards: availability.flashcards,
+    "key-concepts": availability.keyConcepts,
+    "unit-exam": availability.unitExam,
+  };
+  return walkthrough.filter(step => optionalSteps[step.id] !== false);
 }
 
 export function getNextTutorialHref(state: TutorialState | null): string | null {
@@ -154,6 +167,13 @@ export function getNextTutorialHref(state: TutorialState | null): string | null 
   const steps = getTutorialSteps(state.targets);
   const nextStep = steps[state.stepIndex + 1];
   return nextStep?.href ?? null;
+}
+
+function hasExamQuestions(exam: unknown) {
+  if (!exam || typeof exam !== "object") return false;
+  const { multiple_choice, free_response } = exam as { multiple_choice?: unknown; free_response?: unknown };
+  return (Array.isArray(multiple_choice) && multiple_choice.length > 0) ||
+    (Array.isArray(free_response) && free_response.length > 0);
 }
 
 export async function buildTutorialTargets(supabase: any, selectedCourseIds: string[]): Promise<TutorialTargets | null> {
@@ -171,6 +191,7 @@ export async function buildTutorialTargets(supabase: any, selectedCourseIds: str
     .filter(Boolean) as Array<{ id: string; slug?: string | null; name: string; full_exam?: unknown }>;
 
   const course = orderedCourses[0];
+  if (!course) return null;
   const courseHref = `/course/${course.slug ?? course.id}`;
 
   const { data: units } = await supabase
@@ -213,8 +234,9 @@ export async function buildTutorialTargets(supabase: any, selectedCourseIds: str
           (Array.isArray(unit.key_concepts) && unit.key_concepts.length > 0 ? 2 : 0) +
           ((unit.unit_exam?.multiple_choice?.length ?? 0) > 0 || (unit.unit_exam?.free_response?.length ?? 0) > 0 ? 2 : 0);
 
-        return { unit, unitChapters, chapterWithNotesAndQuiz, score };
+        return { unit, unitChapters, chapterWithNotesAndQuiz, flashcardCount, score };
       })
+      .filter((item: { unitChapters: unknown[] }) => item.unitChapters.length > 0)
       .sort((a: any, b: any) => b.score - a.score)[0] ?? null;
 
   if (!unitWithContent) return null;
@@ -248,6 +270,12 @@ export async function buildTutorialTargets(supabase: any, selectedCourseIds: str
     unitReflectionHref: `/student-space?focus=unit&courseId=${encodeURIComponent(course.id)}&unitId=${encodeURIComponent(
       String(unit.id)
     )}&courseName=${encodeURIComponent(course.name)}&unitName=${encodeURIComponent(unit.name)}&href=${encodeURIComponent(unitHref)}`,
-    fullExamHref: course.full_exam ? `${courseHref}/exam` : null,
+    fullExamHref: hasExamQuestions(course.full_exam) ? `${courseHref}/exam` : null,
+    available: {
+      chapterQuiz: Array.isArray(chapter.quiz) && chapter.quiz.length > 0,
+      flashcards: unitWithContent.flashcardCount > 0,
+      keyConcepts: Array.isArray(unit.key_concepts) && unit.key_concepts.length > 0,
+      unitExam: hasExamQuestions(unit.unit_exam),
+    },
   };
 }

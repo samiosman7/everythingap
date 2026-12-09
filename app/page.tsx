@@ -5,9 +5,8 @@ import { useEffect, useState } from "react";
 import { useUser } from "@clerk/nextjs";
 import { motion } from "framer-motion";
 import { ArrowRight, BookOpenText, Layers3, Sparkles, Target } from "lucide-react";
-import GuestModeButton from "@/components/GuestModeButton";
 import { HeroScrollDemo } from "@/components/ui/hero-scroll-demo";
-import { COURSE_CATALOG_HREF, GUEST_COOKIE_NAME } from "@/lib/auth-constants";
+import { GUEST_COOKIE_NAME } from "@/lib/auth-constants";
 
 const browseButtonClass = "app-primary-button inline-flex items-center justify-center gap-2 px-6 py-4 text-base";
 
@@ -53,7 +52,10 @@ export default function HomePage() {
               <Link href="/dashboard" className="px-3 py-2 text-sm font-medium">Dashboard</Link>
             ) : null}
             {!isSignedIn && (
-              <Link href="/sign-in" className="px-3 py-2 text-sm font-medium">Sign in</Link>
+              <>
+                <Link href="/sign-in" className="px-3 py-2 text-sm font-medium">Sign in</Link>
+                <Link href="/sign-up" className="px-3 py-2 text-sm font-medium">Create account</Link>
+              </>
             )}
             {isGuest && !isSignedIn && (
               <button
@@ -100,15 +102,12 @@ export default function HomePage() {
             </p>
 
             <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-              {isSignedIn || isGuest ? (
-                <Link href={COURSE_CATALOG_HREF} className={browseButtonClass}>
-                  Browse AP courses
-                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                </Link>
-              ) : (
-                <GuestModeButton href={COURSE_CATALOG_HREF} label="Browse AP courses" className={browseButtonClass} />
-              )}
+              <Link href={isSignedIn ? "/dashboard" : "/setup-guide"} className={browseButtonClass}>
+                {isSignedIn ? "Open dashboard" : "Get started"}
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
             </div>
+            {!isSignedIn && <p className="mt-3 text-sm app-muted">Try a course first. An account is required to save study progress.</p>}
           </motion.div>
 
           <HeroScrollDemo />

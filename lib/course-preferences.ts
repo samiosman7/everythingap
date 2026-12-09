@@ -23,9 +23,24 @@ export function readSelectedCourseIds() {
 
 export function saveSelectedCourseIds(courseIds: string[]) {
   if (typeof window === "undefined") return;
-  if (isGuestModeActive()) {
-    window.localStorage.removeItem(SELECTED_COURSES_KEY);
-    return;
-  }
+  if (isGuestModeActive()) return;
   window.localStorage.setItem(SELECTED_COURSES_KEY, JSON.stringify(courseIds));
+}
+const ONBOARDING_COURSES_KEY = "everythingap_onboarding_courses";
+
+export function readOnboardingCourseIds(): string[] | null {
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem(ONBOARDING_COURSES_KEY) ?? "null");
+    return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveOnboardingCourseIds(ids: string[]) {
+  sessionStorage.setItem(ONBOARDING_COURSES_KEY, JSON.stringify(ids));
+}
+
+export function clearOnboardingCourseIds() {
+  sessionStorage.removeItem(ONBOARDING_COURSES_KEY);
 }

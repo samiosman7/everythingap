@@ -8,7 +8,7 @@ import DashboardSidebar from "@/components/DashboardSidebar";
 import { GUEST_COOKIE_NAME } from "@/lib/auth-constants";
 import { getCourseHref } from "@/lib/course";
 import { groupCoursesByCategory } from "@/lib/course-display";
-import { readSelectedCourseIds } from "@/lib/course-preferences";
+import { clearOnboardingCourseIds, readOnboardingCourseIds, readSelectedCourseIds, saveSelectedCourseIds } from "@/lib/course-preferences";
 import { readStudyProgress, syncStudyProgressFromAccount, type StudyProgressState } from "@/lib/study-progress";
 
 export default function DashboardClient({
@@ -28,7 +28,7 @@ export default function DashboardClient({
   useEffect(() => {
     setToday(new Date());
     if (isGuest) {
-      setSelectedIds([]);
+      setSelectedIds(readOnboardingCourseIds() ?? []);
       setProgress(null);
       return;
     }
@@ -37,7 +37,16 @@ export default function DashboardClient({
     if (document.cookie.split("; ").includes(GUEST_COOKIE_NAME + "=1")) {
       document.cookie = GUEST_COOKIE_NAME + "=; path=/; max-age=0; samesite=lax";
     }
-    setSelectedIds(readSelectedCourseIds());
+    const savedIds = readSelectedCourseIds();
+    const pendingIds = readOnboardingCourseIds();
+    if (pendingIds) {
+      const combinedIds = [...new Set([...savedIds, ...pendingIds])];
+      saveSelectedCourseIds(combinedIds);
+      clearOnboardingCourseIds();
+      setSelectedIds(combinedIds);
+    } else {
+      setSelectedIds(savedIds);
+    }
     if (showCatalog) return;
 
     let active = true;

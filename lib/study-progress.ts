@@ -195,10 +195,7 @@ export function readStudyProgress(): StudyProgressState {
 
 export function saveStudyProgress(state: StudyProgressState) {
   if (!canUseStorage()) return;
-  if (isGuestModeActive()) {
-    window.localStorage.removeItem(STUDY_PROGRESS_KEY);
-    return;
-  }
+  if (isGuestModeActive()) return;
   window.localStorage.setItem(STUDY_PROGRESS_KEY, JSON.stringify(state));
 }
 
@@ -819,12 +816,7 @@ export async function pushRemoteStudyProgress(progress: StudyProgressState) {
 }
 
 export async function syncStudyProgressFromAccount() {
-  if (isGuestModeActive()) {
-    if (canUseStorage()) {
-      window.localStorage.removeItem(STUDY_PROGRESS_KEY);
-    }
-    return DEFAULT_STATE;
-  }
+  if (isGuestModeActive()) return DEFAULT_STATE;
 
   const local = readStudyProgress();
 

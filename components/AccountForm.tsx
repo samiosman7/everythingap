@@ -58,7 +58,7 @@ export default function AccountForm({
           routing="path"
           signUpUrl="/sign-up"
           fallbackRedirectUrl="/dashboard"
-          signUpFallbackRedirectUrl="/dashboard"
+          signUpFallbackRedirectUrl="/setup-guide"
           appearance={appearance}
           fallback={fallback}
         />
@@ -67,12 +67,13 @@ export default function AccountForm({
           path="/sign-up"
           routing="path"
           signInUrl="/sign-in"
-          fallbackRedirectUrl="/dashboard"
+          fallbackRedirectUrl="/setup-guide"
           signInFallbackRedirectUrl="/dashboard"
           appearance={appearance}
           fallback={fallback}
         />
       )}
+      <p className="mt-5 text-sm app-muted">Guest study progress is discarded. Create an account to save your progress as you study.</p>
       <GuestModeButton
         href={COURSE_CATALOG_HREF}
         label="Browse courses as a guest"

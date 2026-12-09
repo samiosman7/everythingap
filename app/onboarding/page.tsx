@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { auth } from "@clerk/nextjs/server";
 import OnboardingClient from "@/components/OnboardingClient";
 
 export default async function OnboardingPage({
@@ -6,15 +8,8 @@ export default async function OnboardingPage({
   searchParams: Promise<{ tutorial?: string; manage?: string }>;
 }) {
   const { tutorial, manage } = await searchParams;
-  const tutorialMode = tutorial === "1";
+  if (tutorial === "1") redirect("/setup-guide");
+  const { userId } = await auth();
 
-  const manageCourses = manage === "1" && !tutorialMode;
-  return (
-    <OnboardingClient
-      continueHref={tutorialMode || manageCourses ? "/dashboard" : "/sign-up"}
-      allowGuest={!manageCourses}
-      tutorialMode={tutorialMode}
-      manageCourses={manageCourses}
-    />
-  );
+  return <OnboardingClient signedIn={Boolean(userId)} manageCourses={manage === "1" && Boolean(userId)} />;
 }
