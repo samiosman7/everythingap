@@ -7,7 +7,9 @@ import { motion } from "framer-motion";
 import { ArrowRight, BookOpenText, Layers3, Sparkles, Target } from "lucide-react";
 import GuestModeButton from "@/components/GuestModeButton";
 import { HeroScrollDemo } from "@/components/ui/hero-scroll-demo";
-import { GUEST_COOKIE_NAME } from "@/lib/auth-constants";
+import { COURSE_CATALOG_HREF, GUEST_COOKIE_NAME } from "@/lib/auth-constants";
+
+const browseButtonClass = "app-primary-button inline-flex items-center justify-center gap-2 px-6 py-4 text-base";
 
 const REASONS = [
   {
@@ -47,43 +49,23 @@ export default function HomePage() {
           </span>
 
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end sm:gap-3">
-            <Link href="/sign-in" className="px-3 py-2 text-sm font-medium" style={{ color: "var(--text-soft)" }}>
-              Sign in
-            </Link>
-            <Link href="/sign-up" className="px-3 py-2 text-sm font-medium" style={{ color: "var(--text-soft)" }}>
-              Sign up
-            </Link>
-            {isSignedIn ? (
-              <Link href="/dashboard" className="app-primary-button flex-1 px-4 py-2.5 text-center text-sm sm:flex-none">
-                Open dashboard
-              </Link>
-            ) : isGuest ? (
-              <>
-                <Link href="/dashboard" className="app-primary-button flex-1 px-4 py-2.5 text-center text-sm sm:flex-none">
-                  Resume guest mode
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    document.cookie = `${GUEST_COOKIE_NAME}=; path=/; max-age=0; samesite=lax`;
-                    setIsGuest(false);
-                  }}
-                  className="app-secondary-button w-full px-4 py-2.5 text-center text-sm font-medium sm:w-auto"
-                >
-                  Exit guest mode
-                </button>
-              </>
-            ) : (
-              <>
-                <Link href="/onboarding" className="app-primary-button flex-1 px-4 py-2.5 text-center text-sm sm:flex-none">
-                  Start studying
-                </Link>
-                <GuestModeButton
-                  href="/onboarding"
-                  label="Try guest mode"
-                  className="app-secondary-button w-full px-4 py-2.5 text-center text-sm font-medium sm:w-auto"
-                />
-              </>
+            {isSignedIn || isGuest ? (
+              <Link href="/dashboard" className="px-3 py-2 text-sm font-medium">Dashboard</Link>
+            ) : null}
+            {!isSignedIn && (
+              <Link href="/sign-in" className="px-3 py-2 text-sm font-medium">Sign in</Link>
+            )}
+            {isGuest && !isSignedIn && (
+              <button
+                type="button"
+                onClick={() => {
+                  document.cookie = GUEST_COOKIE_NAME + "=; path=/; max-age=0; samesite=lax";
+                  setIsGuest(false);
+                }}
+                className="px-3 py-2 text-sm font-medium"
+              >
+                Exit guest mode
+              </button>
             )}
           </div>
         </div>
@@ -118,29 +100,13 @@ export default function HomePage() {
             </p>
 
             <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-              {isSignedIn ? (
-                <Link href="/dashboard" className="app-primary-button inline-flex items-center justify-center gap-2 px-6 py-4 text-base">
-                  Open my dashboard
-                  <ArrowRight className="h-4 w-4" />
+              {isSignedIn || isGuest ? (
+                <Link href={COURSE_CATALOG_HREF} className={browseButtonClass}>
+                  Browse AP courses
+                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </Link>
-              ) : isGuest ? (
-                <>
-                  <Link href="/dashboard" className="app-primary-button inline-flex items-center justify-center gap-2 px-6 py-4 text-base">
-                    Resume guest mode
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                  <Link href="/sign-up" className="app-secondary-button px-6 py-4 text-base font-medium">
-                    Save my progress with an account
-                  </Link>
-                </>
               ) : (
-                <>
-                  <Link href="/onboarding" className="app-primary-button inline-flex items-center justify-center gap-2 px-6 py-4 text-base">
-                    Choose my AP classes
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                  <GuestModeButton href="/onboarding" className="app-secondary-button px-6 py-4 text-base font-medium" />
-                </>
+                <GuestModeButton href={COURSE_CATALOG_HREF} label="Browse AP courses" className={browseButtonClass} />
               )}
             </div>
           </motion.div>

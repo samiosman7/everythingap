@@ -1,10 +1,5 @@
-import ConfirmEmailClient from "@/components/ConfirmEmailClient";
+import { redirect } from "next/navigation";
 
-export default async function ConfirmEmailPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ email?: string }>;
-}) {
-  const { email } = await searchParams;
-  return <ConfirmEmailClient email={email} />;
+export default function LegacyConfirmPage() {
+  redirect("/sign-in?reason=expired-link");
 }

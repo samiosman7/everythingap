@@ -1,65 +1,62 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
-import { ArrowRight, BookOpenText, Compass, Search, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Search } from "lucide-react";
+import DashboardOverview, { type DashboardCourse } from "@/components/DashboardOverview";
+import DashboardSidebar from "@/components/DashboardSidebar";
+import { GUEST_COOKIE_NAME } from "@/lib/auth-constants";
 import { getCourseHref } from "@/lib/course";
 import { groupCoursesByCategory } from "@/lib/course-display";
 import { readSelectedCourseIds } from "@/lib/course-preferences";
-import DashboardSidebar from "@/components/DashboardSidebar";
-import { getCourseProgress } from "@/lib/study-progress";
+import { readStudyProgress, syncStudyProgressFromAccount, type StudyProgressState } from "@/lib/study-progress";
 
-type DashboardCourse = {
-  id: string;
-  slug?: string | null;
-  name: string;
-  emoji: string;
-  color: string;
-  accent: string;
-  units: Array<{
-    id: string;
-    chapterCount: number;
-  }>;
-};
-
-type DashboardClientProps = {
+export default function DashboardClient({
+  courses, emailLabel, isGuest, showCatalog, loadError,
+}: {
   courses: DashboardCourse[];
   emailLabel: string;
   isGuest: boolean;
-};
-
-function ProgressBar({ percent, color }: { percent: number; color: string }) {
-  return (
-    <div className="h-2 overflow-hidden rounded-full" style={{ background: "var(--panel-muted)" }}>
-      <div className="h-full rounded-full transition-all" style={{ width: `${percent}%`, background: color }} />
-    </div>
-  );
-}
-
-export default function DashboardClient({ courses, emailLabel, isGuest }: DashboardClientProps) {
+  showCatalog: boolean;
+  loadError: boolean;
+}) {
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [ready, setReady] = useState(false);
+  const [progress, setProgress] = useState<StudyProgressState | null>(null);
+  const [today, setToday] = useState<Date | null>(null);
 
   useEffect(() => {
+    setToday(new Date());
+    if (isGuest) {
+      setSelectedIds([]);
+      setProgress(null);
+      return;
+    }
+
+    // The server has confirmed a Clerk session. Drop any leftover guest cookie.
+    if (document.cookie.split("; ").includes(GUEST_COOKIE_NAME + "=1")) {
+      document.cookie = GUEST_COOKIE_NAME + "=; path=/; max-age=0; samesite=lax";
+    }
     setSelectedIds(readSelectedCourseIds());
-    setReady(true);
-  }, []);
+    if (showCatalog) return;
 
-  const filteredCourses = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    return normalized ? courses.filter(course => course.name.toLowerCase().includes(normalized)) : courses;
-  }, [courses, query]);
+    let active = true;
+    setProgress(readStudyProgress());
+    void syncStudyProgressFromAccount().then(next => {
+      if (active) setProgress(next);
+    });
+    return () => { active = false; };
+  }, [isGuest, showCatalog]);
 
-  const selectedCourses = filteredCourses.filter(course => selectedIds.includes(course.id));
-  const remainingCourses = filteredCourses.filter(course => !selectedIds.includes(course.id));
-  const groupedCourses = groupCoursesByCategory(remainingCourses);
-  const totalSelectedChapters = selectedCourses.reduce(
-    (sum, course) => sum + course.units.reduce((unitSum, unit) => unitSum + unit.chapterCount, 0),
-    0
-  );
-  const featuredCourse = selectedCourses[0] ?? null;
+  const selectedCourses = courses.filter(course => selectedIds.includes(course.id));
+  const overviewCourses = [
+    ...selectedCourses,
+    ...courses.filter(course => !selectedIds.includes(course.id) && Boolean(
+      progress?.courses[course.id] || progress?.lastVisited?.courseId === course.id
+    )),
+  ];
+  const search = query.trim().toLowerCase();
+  const matches = courses.filter(course => course.name.toLowerCase().includes(search));
 
   return (
     <div className="app-shell">
@@ -67,235 +64,53 @@ export default function DashboardClient({ courses, emailLabel, isGuest }: Dashbo
         emailLabel={emailLabel}
         isGuest={isGuest}
         selectedCourses={selectedCourses.map(course => ({
-          id: course.id,
-          name: course.name,
-          emoji: course.emoji,
-          href: getCourseHref(course),
+          id: course.id, name: course.name, emoji: course.emoji, href: getCourseHref(course),
         }))}
       />
-
       <div className="app-main">
-        <motion.header
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
-          className="app-header"
-        >
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-            <div>
-              <p className="app-kicker">Dashboard</p>
-              <h1 className="app-title mt-2">A cleaner place to start.</h1>
-              <p className="app-copy mt-3 max-w-3xl">
-                Open the right class, pick up where you left off, and get back to studying without digging through extra clutter.
-              </p>
-            </div>
-
-            <div
-              className="w-full max-w-md rounded-[20px] border px-4 py-3"
-              style={{ borderColor: "var(--line)", background: "var(--input)" }}
-            >
-              <div className="flex items-center gap-2" style={{ color: "var(--text-muted)" }}>
-                <Search className="h-4 w-4 shrink-0" />
+        {loadError && <p role="alert" className="px-6 pt-5 text-sm app-muted">Some course information couldn’t load. Refresh to try again.</p>}
+        {showCatalog ? (
+          <main id="browse-courses" className="app-page mx-auto max-w-7xl">
+            <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h1 className="app-title">Browse AP courses</h1>
+                <p className="app-copy mt-2">Choose a course to open its units and lessons.</p>
+              </div>
+              <label className="app-input flex w-full max-w-sm items-center gap-3">
+                <Search aria-hidden="true" className="h-4 w-4 shrink-0 app-muted" />
                 <input
+                  aria-label="Search AP courses"
                   value={query}
                   onChange={event => setQuery(event.target.value)}
-                  placeholder="Search AP Biology, AP Calculus..."
-                  className="w-full min-w-0 bg-transparent text-sm outline-none"
-                  style={{ color: "var(--text)" }}
+                  placeholder="Search AP courses"
+                  className="w-full min-w-0 bg-transparent text-sm"
                 />
-              </div>
-            </div>
-          </div>
-        </motion.header>
-
-        <main className="app-page">
-          <div className="space-y-6">
-            <motion.section
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.08 }}
-              className="grid gap-4 xl:grid-cols-[1.15fr,0.85fr]"
-            >
-              <div className="app-panel relative overflow-hidden p-6 sm:p-7">
-                <div
-                  className="pointer-events-none absolute -right-8 top-6 h-28 w-28 rounded-full opacity-60 blur-2xl animate-float-slow"
-                  style={{ background: "color-mix(in srgb, var(--accent) 28%, transparent)" }}
-                />
-                <p className="app-kicker">Launchpad</p>
-                <h2 className="app-section-title mt-3">
-                  {selectedCourses.length ? "Open the right class and get moving." : "Set up your classes and turn this into a real launchpad."}
-                </h2>
-                <p className="app-copy mt-3 max-w-2xl">
-                  {selectedCourses.length
-                    ? "This page is for opening the class you need today, jumping back into the right unit, and getting out of the dashboard fast."
-                    : "Pick the AP classes you actually take, then this turns into a clean starting point for notes, quizzes, flashcards, and exam prep."}
-                </p>
-
-                <div className="mt-5 flex flex-wrap gap-3">
-                  {selectedCourses.length ? (
-                    <>
-                      <Link href={featuredCourse ? getCourseHref(featuredCourse) : "/onboarding"} className="app-primary-button inline-flex items-center gap-2 px-4 py-3 text-sm">
-                        Open {featuredCourse ? featuredCourse.name : "my first class"}
-                        <ArrowRight className="h-4 w-4" />
-                      </Link>
-                      <Link href="/student-space" className="app-secondary-button inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold">
-                        Open student space
-                      </Link>
-                    </>
-                  ) : (
-                    <Link href="/onboarding" className="app-primary-button inline-flex items-center gap-2 px-4 py-3 text-sm">
-                      Pick my classes
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-1">
-                {[
-                  {
-                    icon: Compass,
-                    label: "Pinned courses",
-                    value: selectedCourses.length || 0,
-                    copy: selectedCourses.length ? "The classes you care about live here first." : "Pick a few and they stay pinned here.",
-                  },
-                  {
-                    icon: BookOpenText,
-                    label: "Study checkpoints",
-                    value: totalSelectedChapters,
-                    copy: selectedCourses.length ? "Across your saved classes." : "This fills in after setup.",
-                  },
-                  {
-                    icon: Sparkles,
-                    label: "Purpose",
-                    value: selectedCourses.length ? "Launchpad" : "Setup",
-                    copy: selectedCourses.length ? "Open something fast and keep going." : "Onboarding sets the whole flow up.",
-                  },
-                ].map((item, index) => {
-                  const Icon = item.icon;
-                  return (
-                    <motion.div
-                      key={item.label}
-                      initial={{ opacity: 0, y: 16 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.35, delay: 0.12 + index * 0.06 }}
-                      className="app-panel p-5"
-                    >
-                      <div className="inline-flex rounded-2xl p-3" style={{ background: "var(--accent-soft)", color: "var(--accent)" }}>
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.18em] app-muted">{item.label}</p>
-                      <p className="mt-2 font-display text-2xl font-semibold">{item.value}</p>
-                      <p className="mt-2 text-sm leading-6 app-copy">{item.copy}</p>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </motion.section>
-
-            {selectedCourses.length > 0 && (
-              <section id="my-courses">
-                <div className="mb-4">
-                  <p className="app-kicker">My courses</p>
-                  <h2 className="app-section-title mt-2">Open the class you need, not another widget.</h2>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                  {selectedCourses.map((course, index) => {
-                    const progress = ready ? getCourseProgress(course.id, course.units) : { percent: 0 };
-
-                    return (
-                      <motion.div
-                        key={course.id}
-                        initial={{ opacity: 0, y: 16 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, amount: 0.2 }}
-                        transition={{ duration: 0.4, delay: index * 0.05 }}
-                        className="app-panel p-5"
-                      >
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex items-start gap-4">
-                            <div
-                              className="flex h-12 w-12 items-center justify-center rounded-2xl text-2xl"
-                              style={{ background: `${course.color}22` }}
-                            >
-                              <span aria-hidden="true">{course.emoji}</span>
-                            </div>
-                            <div>
-                              <h3 className="font-display text-xl font-semibold">{course.name}</h3>
-                              <p className="mt-1 text-sm app-muted">
-                                {course.units.length} units · {course.units.reduce((sum, unit) => sum + unit.chapterCount, 0)} chapters
-                              </p>
-                            </div>
-                          </div>
-                          <span className="app-chip px-2.5 py-1 text-[11px] uppercase tracking-[0.18em]">Selected</span>
-                        </div>
-
-                        <div className="mt-5">
-                          <div className="flex items-center justify-between text-sm">
-                            <span className="app-muted">Progress</span>
-                            <span className="font-semibold">{progress.percent}%</span>
-                          </div>
-                          <div className="mt-3">
-                            <ProgressBar percent={progress.percent} color={course.color} />
-                          </div>
-                        </div>
-
-                        <div className="mt-5">
-                          <Link href={getCourseHref(course)} className="app-primary-button inline-flex items-center gap-2 px-4 py-3 text-sm">
-                            Open course hub
-                            <ArrowRight className="h-4 w-4" />
-                          </Link>
-                        </div>
-                      </motion.div>
-                    );
-                  })}
-                </div>
-              </section>
+              </label>
+            </header>
+            {matches.length === 0 && !loadError && (
+              <p role="status" className="app-copy">{search ? "No AP courses match your search." : "No courses are available yet."}</p>
             )}
-
-            <section id="browse-courses" className="space-y-8">
-              {Object.entries(groupedCourses).map(([category, items], groupIndex) => (
-                <motion.div
-                  key={category}
-                  initial={{ opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.4, delay: groupIndex * 0.04 }}
-                >
-                  <div className="mb-4">
-                    <p className="app-kicker">{category}</p>
-                    <h2 className="app-section-title mt-2">{category}</h2>
-                  </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    {items.map((course, index) => (
-                      <motion.div
-                        key={course.id}
-                        initial={{ opacity: 0, y: 12 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, amount: 0.2 }}
-                        transition={{ duration: 0.3, delay: index * 0.03 }}
-                      >
-                        <Link href={getCourseHref(course)} className="app-card block p-5 transition-transform hover:-translate-y-1">
-                          <div
-                            className="flex h-12 w-12 items-center justify-center rounded-2xl text-2xl"
-                            style={{ background: `${course.color}22` }}
-                          >
-                            <span aria-hidden="true">{course.emoji}</span>
-                          </div>
-                          <h3 className="mt-4 font-display text-xl font-semibold">{course.name}</h3>
-                          <p className="mt-2 text-sm leading-6 app-copy">
-                            Open the course hub for units, chapter notes, practice, and exams.
-                          </p>
+            <div className="space-y-8">
+              {Object.entries(groupCoursesByCategory(matches)).map(([category, items]) => (
+                <section key={category}>
+                  <h2 className="app-section-title mb-3">{category}</h2>
+                  <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {items.map(course => (
+                      <li key={course.id}>
+                        <Link href={getCourseHref(course)} className="app-card flex h-full items-center gap-3 p-4 hover:border-[var(--accent)]">
+                          <span aria-hidden="true" className="text-xl">{course.emoji}</span>
+                          <span className="font-display font-semibold">{course.name}</span>
                         </Link>
-                      </motion.div>
+                      </li>
                     ))}
-                  </div>
-                </motion.div>
+                  </ul>
+                </section>
               ))}
-            </section>
-          </div>
-        </main>
+            </div>
+          </main>
+        ) : (
+          <DashboardOverview courses={overviewCourses} progress={progress} isGuest={isGuest} today={today} />
+        )}
       </div>
     </div>
   );

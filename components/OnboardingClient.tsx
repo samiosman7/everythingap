@@ -8,19 +8,21 @@ import { createClient } from "@/lib/supabase";
 import { Course } from "@/types";
 import GuestModeButton from "@/components/GuestModeButton";
 import { groupCoursesByCategory } from "@/lib/course-display";
-import { saveSelectedCourseIds } from "@/lib/course-preferences";
+import { readSelectedCourseIds, saveSelectedCourseIds } from "@/lib/course-preferences";
 import { buildTutorialTargets, createTutorialState, saveTutorialState } from "@/lib/tutorial";
 
 type OnboardingClientProps = {
   continueHref?: string;
   allowGuest?: boolean;
   tutorialMode?: boolean;
+  manageCourses?: boolean;
 };
 
 export default function OnboardingClient({
   continueHref = "/sign-up",
   allowGuest = true,
   tutorialMode = false,
+  manageCourses = false,
 }: OnboardingClientProps) {
   const router = useRouter();
   const [courses, setCourses] = useState<Course[]>([]);
@@ -31,6 +33,7 @@ export default function OnboardingClient({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (manageCourses) setSelectedIds(readSelectedCourseIds());
     const supabase = createClient();
     supabase
       .from("courses")
@@ -40,7 +43,7 @@ export default function OnboardingClient({
         setCourses(data ?? []);
         setLoading(false);
       });
-  }, []);
+  }, [manageCourses]);
 
   const groupedCourses = useMemo(() => groupCoursesByCategory(courses), [courses]);
   const selectedCourses = useMemo(
@@ -67,7 +70,7 @@ export default function OnboardingClient({
     if (continuing) return;
     setError(null);
 
-    if (selectedIds.length === 0) {
+    if (selectedIds.length === 0 && !manageCourses) {
       setError(tutorialMode ? "Pick at least one AP class before starting the tutorial." : "Pick at least one AP class before continuing.");
       return;
     }
@@ -110,7 +113,7 @@ export default function OnboardingClient({
   return (
     <div className="min-h-screen" style={{ background: "var(--bg)" }}>
       <div className="app-page py-10">
-        {!tutorialMode && (
+        {!tutorialMode && !manageCourses && (
           <section className="mb-8 grid gap-4 xl:grid-cols-[1.1fr,0.9fr]">
             <div className="app-panel p-6 sm:p-8">
               <p className="app-kicker">Build your setup</p>
@@ -123,6 +126,7 @@ export default function OnboardingClient({
                 <button
                   type="button"
                   onClick={handleContinue}
+              disabled={loading || continuing}
                   className="app-primary-button inline-flex items-center gap-2 px-5 py-3 text-sm"
                 >
                   {continuing ? "Opening your dashboard..." : "Save classes and continue"}
@@ -189,9 +193,9 @@ export default function OnboardingClient({
         <section className="app-panel p-6 sm:p-8">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="app-kicker">{tutorialMode ? "Pick your classes" : "Choose your AP classes"}</p>
+              <p className="app-kicker">{tutorialMode ? "Pick your classes" : manageCourses ? "Manage courses" : "Choose your AP classes"}</p>
               <h2 className="app-section-title mt-2">
-                {tutorialMode ? "Select every class you want on your dashboard." : "Select everything you're taking this year."}
+                {tutorialMode ? "Select every class you want on your dashboard." : manageCourses ? "Choose the classes to pin to your dashboard." : "Select everything you're taking this year."}
               </h2>
             </div>
             <div className="app-chip px-3 py-1.5 text-sm font-semibold">
@@ -260,17 +264,17 @@ export default function OnboardingClient({
               onClick={handleContinue}
               className="app-primary-button inline-flex items-center justify-center gap-2 px-5 py-3 text-sm"
             >
-              {tutorialMode ? "Save classes and start tutorial" : "Continue with selected classes"}
+              {tutorialMode ? "Save classes and start tutorial" : manageCourses ? "Save classes" : "Continue with selected classes"}
               <ArrowRight className="h-4 w-4" />
             </button>
-            {!tutorialMode && (
+            {!tutorialMode && !manageCourses && (
               <Link href="/" className="app-secondary-button px-5 py-3 text-center text-sm font-semibold">
                 Back home
               </Link>
             )}
-            {tutorialMode && (
+            {(tutorialMode || manageCourses) && (
               <Link href="/dashboard" className="app-secondary-button px-5 py-3 text-center text-sm font-semibold">
-                Skip to dashboard
+                {manageCourses ? "Back to dashboard" : "Skip to dashboard"}
               </Link>
             )}
           </div>
@@ -333,7 +337,7 @@ export default function OnboardingClient({
           </section>
         )}
 
-        {!tutorialMode && (
+        {!tutorialMode && !manageCourses && (
           <section className="mt-8 grid gap-4 md:grid-cols-3">
             {[
               {

@@ -13,10 +13,10 @@ import {
   LayoutDashboard,
   Settings,
   Sparkles,
-  Search,
 } from "lucide-react";
 import { Sidebar, SidebarBody, SidebarLink } from "@/components/ui/sidebar";
 import LogoutButton from "@/components/LogoutButton";
+import { COURSE_CATALOG_HREF } from "@/lib/auth-constants";
 import { cn } from "@/lib/utils";
 
 type SidebarCourse = {
@@ -73,7 +73,7 @@ export default function DashboardSidebar({
       },
       {
         label: "Resume",
-        href: "#resume-section",
+        href: "/dashboard#resume-section",
         icon: <Compass className="h-5 w-5 flex-shrink-0" />,
       },
       {
@@ -88,18 +88,13 @@ export default function DashboardSidebar({
       },
       {
         label: "My Courses",
-        href: "#my-courses",
+        href: "/dashboard#my-courses",
         icon: <GraduationCap className="h-5 w-5 flex-shrink-0" />,
       },
       {
         label: "Browse All",
-        href: "#browse-courses",
+        href: COURSE_CATALOG_HREF,
         icon: <Layers3 className="h-5 w-5 flex-shrink-0" />,
-      },
-      {
-        label: "Pick Classes",
-        href: "/onboarding",
-        icon: <Search className="h-5 w-5 flex-shrink-0" />,
       },
       {
         label: "Tour",
