@@ -1,4 +1,4 @@
-export const SETUP_TUTORIAL_KEY = "everythingap_setup_tutorial_v2";
+export const SETUP_TUTORIAL_KEY = "everythingap_setup_tutorial_v3";
 
 export type TutorialTargets = {
   courseName: string;
@@ -71,8 +71,15 @@ export function getTutorialSteps(targets?: TutorialTargets): TutorialStep[] {
       id: "course",
       href: targets.courseHref,
       title: "Explore " + targets.courseName,
-      description: "The course page lists its units and links to the full practice exam when one is available.",
+      description: "See how much of the course you’ve opened, get a suggested next step, or choose Notes, Flashcards, or Quizzes.",
       ctaLabel: "Open a unit",
+    },
+    {
+      id: "notes-index",
+      href: targets.courseHref + "?view=notes",
+      title: "Find your chapter notes",
+      description: "Expand a unit to choose a chapter. Use the sidebar to switch study tools or the links above to return to the overview or home.",
+      ctaLabel: "Next",
     },
     {
       id: "unit",
@@ -90,6 +97,13 @@ export function getTutorialSteps(targets?: TutorialTargets): TutorialStep[] {
       ctaLabel: "Next: chapter quiz",
     },
     {
+      id: "quizzes-index",
+      href: targets.courseHref + "?view=quizzes",
+      title: "Choose how much to practice",
+      description: "Chapter quizzes cover one lesson. Unit quizzes cover a whole unit. The full-length practice test brings the course together.",
+      ctaLabel: "Next",
+    },
+    {
       id: "chapter-quiz",
       href: targets.chapterQuizHref,
       title: "Now test that chapter immediately",
@@ -104,6 +118,13 @@ export function getTutorialSteps(targets?: TutorialTargets): TutorialStep[] {
       description:
         "Leave one clean chapter reflection here instead of stuffing the notes page with extra forms. This is where your confidence, reminders, and weak spots live.",
       ctaLabel: "Next: flashcards",
+    },
+    {
+      id: "flashcards-index",
+      href: targets.courseHref + "?view=flashcards",
+      title: "Find a flashcard deck",
+      description: "Open a unit that has flashcards to review its terms and ideas.",
+      ctaLabel: "Next",
     },
     {
       id: "flashcards",

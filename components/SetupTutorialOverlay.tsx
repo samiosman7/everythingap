@@ -1,180 +1,99 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Sparkles, X } from "lucide-react";
-import {
-  clearTutorialState,
-  getTutorialSteps,
-  readTutorialState,
-  saveTutorialState,
-  type TutorialState,
-} from "@/lib/tutorial";
+import { ArrowRight } from "lucide-react";
+import { clearTutorialState, getTutorialSteps, readTutorialState, saveTutorialState, type TutorialState } from "@/lib/tutorial";
 
-function normalizePath(path: string) {
-  return path.replace(/\/+$/, "") || "/";
-}
-
-function matchesTutorialHref(
-  pathname: string,
-  searchParams: URLSearchParams,
-  href: string
-) {
+function matchesStep(pathname: string, params: URLSearchParams, href: string) {
   const [targetPath, targetQuery = ""] = href.split("?");
-  if (normalizePath(targetPath) !== normalizePath(pathname)) return false;
-
-  if (!targetQuery) return true;
-
+  if (targetPath !== pathname) return false;
   const targetParams = new URLSearchParams(targetQuery);
-  for (const [key, value] of targetParams.entries()) {
-    if (searchParams.get(key) !== value) return false;
-  }
-
-  return true;
+  return params.get("view") === targetParams.get("view") &&
+    Array.from(targetParams).every(([key, value]) => params.get(key) === value);
 }
 
 export default function SetupTutorialOverlay() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const [tutorial, setTutorial] = useState<TutorialState | null>(null);
+  const steps = getTutorialSteps(tutorial?.targets);
+  const step = tutorial?.active ? steps[tutorial.stepIndex] : null;
+  const visible = Boolean(step && /^\/(course\/|student-space(?:\/|$))/.test(pathname));
 
   useEffect(() => {
-    const nextTutorial = readTutorialState();
-    if (!nextTutorial?.active) {
-      setTutorial(nextTutorial);
-      return;
+    const saved = readTutorialState();
+    const matchingIndex = saved?.active
+      ? getTutorialSteps(saved.targets).findIndex(item => matchesStep(pathname, new URLSearchParams(searchParams.toString()), item.href))
+      : -1;
+    if (saved && matchingIndex >= 0 && matchingIndex !== saved.stepIndex) {
+      const matchingState = { ...saved, stepIndex: matchingIndex };
+      saveTutorialState(matchingState);
+      setTutorial(matchingState);
+    } else {
+      setTutorial(saved);
     }
-
-    const nextSteps = getTutorialSteps(nextTutorial.targets);
-    const currentSearch = new URLSearchParams(searchParams.toString());
-    const matchedStepIndex = nextSteps.findIndex(step =>
-      matchesTutorialHref(pathname, currentSearch, step.href)
-    );
-
-    if (matchedStepIndex >= 0 && matchedStepIndex !== nextTutorial.stepIndex) {
-      const synced = { ...nextTutorial, stepIndex: matchedStepIndex };
-      saveTutorialState(synced);
-      setTutorial(synced);
-      return;
-    }
-
-    setTutorial(nextTutorial);
   }, [pathname, searchParams]);
 
-  const steps = useMemo(() => getTutorialSteps(tutorial?.targets), [tutorial]);
-  const activeStep = tutorial ? steps[tutorial.stepIndex] : null;
-  const isVisible = Boolean(tutorial?.active && activeStep);
+  useEffect(() => {
+    const modal = dialog.current;
+    if (!visible || !modal) return;
+    const previousOverflow = document.body.style.overflow;
+    modal.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      modal.close();
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [visible]);
 
-  if (!isVisible || !activeStep || !/^\/(course\/|student-space(?:\/|$))/.test(pathname)) return null;
+  useEffect(() => { title.current?.focus(); }, [step?.id]);
 
-  const onExpectedPage = matchesTutorialHref(
-    pathname,
-    new URLSearchParams(searchParams.toString()),
-    activeStep.href
-  );
-  const isLastStep = tutorial!.stepIndex >= steps.length - 1;
-
-  function updateTutorial(nextState: TutorialState | null) {
-    setTutorial(nextState);
-    if (nextState) {
-      saveTutorialState(nextState);
-    } else {
-      clearTutorialState();
-    }
+  function finish() {
+    clearTutorialState();
+    setTutorial(null);
+    router.replace("/onboarding");
   }
 
-  function handleDismiss() {
-    updateTutorial(null);
-    router.push("/onboarding");
-  }
+  if (!visible || !tutorial || !step) return null;
+  const onStep = matchesStep(pathname, new URLSearchParams(searchParams.toString()), step.href);
+  const next = steps[tutorial.stepIndex + 1];
 
-  function handlePrimaryAction() {
-    if (!tutorial || !activeStep) return;
-
-    if (!onExpectedPage) {
-      router.push(activeStep.href);
+  function advance() {
+    if (!onStep) {
+      router.replace(step!.href);
       return;
     }
-
-    if (isLastStep) {
-      updateTutorial(null);
-      router.push("/onboarding");
+    if (!next) {
+      finish();
       return;
     }
-
-    const nextStep = steps[tutorial.stepIndex + 1];
-    const nextState = { ...tutorial, stepIndex: tutorial.stepIndex + 1 };
-    updateTutorial(nextState);
-    if (nextStep?.href) router.push(nextStep.href);
+    // The next page updates the active step after navigation succeeds.
+    router.replace(next.href);
   }
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 16 }}
-        transition={{ duration: 0.2, ease: "easeOut" }}
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-[120] flex justify-center px-4 sm:bottom-6 sm:justify-end sm:px-6"
-      >
-        <motion.div
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.98 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          className="pointer-events-auto w-full max-w-[430px] rounded-[28px] border p-5 shadow-[0_20px_80px_rgba(0,0,0,0.28)] sm:p-6"
-          style={{
-            borderColor: "var(--line-strong)",
-            background: "color-mix(in srgb, var(--bg-elevated) 92%, white 8%)",
-            backdropFilter: "saturate(140%) blur(8px)",
-          }}
-        >
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em]" style={{ background: "var(--accent-soft)", color: "var(--accent)" }}>
-                <Sparkles className="h-3.5 w-3.5" />
-                Setup tutorial
-              </div>
-              <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.2em] app-muted">
-                Step {tutorial!.stepIndex + 1} of {steps.length}
-              </p>
-              <h2 className="mt-2 font-display text-2xl font-bold">{activeStep.title}</h2>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleDismiss}
-              className="rounded-full border p-2 transition-colors hover:opacity-100"
-              style={{ borderColor: "var(--line)", color: "var(--text-muted)" }}
-              aria-label="Close tutorial"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <p className="mt-4 text-sm leading-7 app-copy">{activeStep.description}</p>
-
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-            <button
-              type="button"
-              onClick={handleDismiss}
-              className="app-secondary-button flex-1 px-4 py-3 text-sm font-semibold"
-            >
-              Skip tutorial
-            </button>
-            <button
-              type="button"
-              onClick={handlePrimaryAction}
-              className="app-primary-button inline-flex flex-1 items-center justify-center gap-2 px-4 py-3 text-sm"
-            >
-              {onExpectedPage ? isLastStep ? "Choose my courses" : "Next" : "Resume tutorial"}
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+    <dialog
+      ref={dialog}
+      aria-labelledby="tutorial-title"
+      aria-describedby="tutorial-description"
+      onCancel={event => { event.preventDefault(); finish(); }}
+      className="app-panel fixed inset-x-0 bottom-4 top-auto m-0 mx-auto max-h-[75dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto p-5 backdrop:bg-black/75 sm:bottom-8 sm:p-7"
+      style={{ color: "var(--text)" }}
+    >
+      <p className="text-sm font-semibold theme-accent">Course tour · {tutorial.stepIndex + 1} of {steps.length}</p>
+      <h2 ref={title} tabIndex={-1} id="tutorial-title" className="app-section-title mt-3">{step.title}</h2>
+      <p id="tutorial-description" className="app-copy mt-3">{step.description}</p>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <button type="button" onClick={finish} className="app-secondary-button px-4 py-2 text-sm font-semibold">Skip tutorial</button>
+        <button type="button" onClick={advance} className="app-primary-button inline-flex items-center gap-2 px-4 py-2 text-sm">
+          {onStep ? next ? "Next" : "Choose my courses" : "Resume tutorial"}
+          <ArrowRight aria-hidden="true" className="h-4 w-4" />
+        </button>
+      </div>
+    </dialog>
   );
 }

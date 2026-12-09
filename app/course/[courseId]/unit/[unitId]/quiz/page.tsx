@@ -45,6 +45,7 @@ export default async function UnitQuizPage({
         <Link href={`${courseHref}/unit/${unitId}`} className="text-sm transition-colors" style={{ color: "var(--text-muted)" }}>
           Back to {unit.name}
         </Link>
+        <Link href={courseHref + "?view=quizzes"} className="text-sm theme-accent hover:underline">All quizzes</Link>
       </nav>
       <main className="app-page">
         <StudySessionTracker

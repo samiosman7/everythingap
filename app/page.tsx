@@ -107,6 +107,7 @@ export default function HomePage() {
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Link>
             </div>
+            {!isSignedIn && <Link href="/setup-guide" className="mt-3 text-sm font-semibold theme-accent hover:underline">Continue as guest</Link>}
             {!isSignedIn && <p className="mt-3 text-sm app-muted">Try a course first. An account is required to save study progress.</p>}
           </motion.div>
 

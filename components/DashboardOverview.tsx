@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays } from "lucide-react";
 import { COURSE_CATALOG_HREF } from "@/lib/auth-constants";
 import { AP_EXAM_SCHEDULE_URL, getUpcomingExam } from "@/lib/ap-exam-schedule";
+import { getCourseReviewItems, REVIEW_THRESHOLD } from "@/lib/course-review";
 import { getCourseHref } from "@/lib/course";
 import type { StudyProgressState } from "@/lib/study-progress";
 import type { Course } from "@/types";
@@ -11,7 +12,6 @@ export type DashboardCourse = Course & {
 };
 
 const buttonClass = "inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold";
-const reviewThreshold = 75;
 
 export default function DashboardOverview({
   courses, progress, isGuest, today,
@@ -31,11 +31,7 @@ export default function DashboardOverview({
     })
     .sort((a, b) => a.days - b.days)[0];
 
-  const weakSpots = courses.flatMap(course => course.units.flatMap(unit => {
-    const score = progress?.courses[course.id]?.units[unit.id]?.unitExamScores?.at(-1);
-    if (typeof score !== "number" || score < 0 || score >= reviewThreshold) return [];
-    return [{ course, unit, score, href: getCourseHref(course) + "/unit/" + unit.id + "/quiz" }];
-  })).sort((a, b) => a.score - b.score).slice(0, 4);
+  const weakSpots = getCourseReviewItems(courses, progress).slice(0, 4);
 
   const priority = weakSpots[0];
   const resume = recent && recentCourse ? recent : null;
@@ -52,6 +48,7 @@ export default function DashboardOverview({
         <h1 className="app-title">Study overview</h1>
         <div className="flex items-center gap-4 text-sm app-muted">
           {today && <time>{today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</time>}
+          <Link href="/setup-guide" className="theme-accent font-semibold hover:underline">Take the tour</Link>
           {isGuest && <Link href={courses.length ? "/sign-up?redirect_url=%2Fdashboard" : "/sign-up"} className="theme-accent font-semibold hover:underline">Sign up to save progress</Link>}
         </div>
       </header>
@@ -164,7 +161,7 @@ export default function DashboardOverview({
             ))}
           </ul>
         ) : (
-          <p className="mt-3 text-sm app-muted">Unit quizzes scored below {reviewThreshold}% will appear here for review.</p>
+          <p className="mt-3 text-sm app-muted">Unit quizzes scored below {REVIEW_THRESHOLD}% will appear here for review.</p>
         )}
       </section>
     </main>

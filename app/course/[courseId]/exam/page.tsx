@@ -34,6 +34,7 @@ export default async function FullExamPage({ params }: { params: Promise<{ cours
         <Link href={courseHref} className="text-sm transition-colors" style={{ color: "var(--text-muted)" }}>
           Back to {course.name}
         </Link>
+        <Link href={courseHref + "?view=quizzes"} className="text-sm theme-accent hover:underline">All quizzes</Link>
       </nav>
       <main className="app-page">
         <StudySessionTracker

@@ -46,6 +46,7 @@ export default async function FlashcardsPage({
         <Link href={`${courseHref}/unit/${unitId}`} className="text-sm transition-colors" style={{ color: "var(--text-muted)" }}>
           Back to {unit.name}
         </Link>
+        <Link href={courseHref + "?view=flashcards"} className="text-sm theme-accent hover:underline">All flashcards</Link>
       </nav>
       <main className="app-page">
         <StudySessionTracker
