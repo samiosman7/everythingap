@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { GUEST_COOKIE_NAME } from "@/lib/auth-constants";
 
 type GuestModeButtonProps = {
@@ -12,14 +11,11 @@ type GuestModeButtonProps = {
 export default function GuestModeButton({
   className,
   label = "Continue as guest",
-  href = "/dashboard",
+  href = "/setup-guide",
 }: GuestModeButtonProps) {
-  const router = useRouter();
-
   function handleGuestMode() {
     document.cookie = `${GUEST_COOKIE_NAME}=1; path=/; max-age=604800; samesite=lax`;
-    router.push(href);
-    router.refresh();
+    window.location.assign(href);
   }
 
   return (

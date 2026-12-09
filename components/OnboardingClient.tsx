@@ -70,7 +70,7 @@ export default function OnboardingClient({ signedIn, manageCourses }: { signedIn
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/sign-up?redirect_url=%2Fdashboard" className={primary}>Create account</Link>
-            <GuestModeButton label="Continue as guest" className={secondary} />
+            <GuestModeButton href="/dashboard" label="Continue as guest" className={secondary} />
           </div>
           <div className="mt-5 flex flex-wrap gap-5 text-sm">
             <Link href="/sign-in?redirect_url=%2Fdashboard" className="theme-accent hover:underline">Sign in</Link>

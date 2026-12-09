@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { SignIn, SignUp } from "@clerk/nextjs";
 import GuestModeButton from "@/components/GuestModeButton";
-import { COURSE_CATALOG_HREF } from "@/lib/auth-constants";
 
 const appearance = {
   elements: {
@@ -75,8 +74,7 @@ export default function AccountForm({
       )}
       <p className="mt-5 text-sm app-muted">Guest study progress is discarded. Create an account to save your progress as you study.</p>
       <GuestModeButton
-        href={COURSE_CATALOG_HREF}
-        label="Browse courses as a guest"
+        label="Continue as guest"
         className="app-secondary-button mt-5 w-full px-4 py-3 text-sm font-medium"
       />
     </main>
