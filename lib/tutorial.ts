@@ -1,194 +1,12 @@
-export const SETUP_TUTORIAL_KEY = "everythingap_setup_tutorial_v3";
-
 export type TutorialTargets = {
   courseName: string;
   unitName: string;
   chapterName: string;
-  courseHref: string;
-  unitHref: string;
-  chapterNotesHref: string;
-  chapterQuizHref: string;
-  chapterReflectionHref: string;
-  flashcardsHref: string;
-  keyConceptsHref: string;
-  unitExamHref: string;
-  unitReflectionHref: string;
-  fullExamHref?: string | null;
+  hasFullExam: boolean;
+  unitNumber: number;
+  notesExcerpt: string;
   available?: { chapterQuiz: boolean; flashcards: boolean; keyConcepts: boolean; unitExam: boolean };
 };
-
-export type TutorialState = {
-  active: boolean;
-  stepIndex: number;
-  startedAt: string;
-  targets?: TutorialTargets;
-};
-
-export type TutorialStep = {
-  id: string;
-  href: string;
-  title: string;
-  description: string;
-  ctaLabel: string;
-};
-
-export function readTutorialState(): TutorialState | null {
-  if (typeof window === "undefined") return null;
-
-  try {
-    const raw = window.localStorage.getItem(SETUP_TUTORIAL_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as TutorialState;
-  } catch {
-    return null;
-  }
-}
-
-export function saveTutorialState(state: TutorialState) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(SETUP_TUTORIAL_KEY, JSON.stringify(state));
-}
-
-export function clearTutorialState() {
-  if (typeof window === "undefined") return;
-  window.localStorage.removeItem(SETUP_TUTORIAL_KEY);
-}
-
-export function createTutorialState(targets?: TutorialTargets): TutorialState {
-  return {
-    active: true,
-    stepIndex: 0,
-    startedAt: new Date().toISOString(),
-    targets,
-  };
-}
-
-export function getTutorialSteps(targets?: TutorialTargets): TutorialStep[] {
-  if (!targets) return [];
-
-  const walkthrough: TutorialStep[] = [
-    {
-      id: "course",
-      href: targets.courseHref,
-      title: "Explore " + targets.courseName,
-      description: "See how much of the course you’ve opened, get a suggested next step, or choose Notes, Flashcards, or Quizzes.",
-      ctaLabel: "Open a unit",
-    },
-    {
-      id: "notes-index",
-      href: targets.courseHref + "?view=notes",
-      title: "Find your chapter notes",
-      description: "Expand a unit to choose a chapter. Use the sidebar to switch study tools or the links above to return to the overview or home.",
-      ctaLabel: "Next",
-    },
-    {
-      id: "unit",
-      href: targets.unitHref,
-      title: targets.unitName,
-      description: "Each unit groups its lessons, flashcards, key concepts, and practice in one place.",
-      ctaLabel: "Open chapter notes",
-    },
-    {
-      id: "chapter-notes",
-      href: targets.chapterNotesHref,
-      title: `These are your chapter notes for ${targets.chapterName}`,
-      description:
-        "This is where students relearn the lesson fast. Chapter notes are the first stop when something feels fuzzy before you move into practice.",
-      ctaLabel: "Next: chapter quiz",
-    },
-    {
-      id: "quizzes-index",
-      href: targets.courseHref + "?view=quizzes",
-      title: "Choose how much to practice",
-      description: "Chapter quizzes cover one lesson. Unit quizzes cover a whole unit. The full-length practice test brings the course together.",
-      ctaLabel: "Next",
-    },
-    {
-      id: "chapter-quiz",
-      href: targets.chapterQuizHref,
-      title: "Now test that chapter immediately",
-      description:
-        "Chapter quizzes are the quick comprehension check. They tell you whether the notes actually clicked before you keep moving.",
-      ctaLabel: "Next: chapter reflection",
-    },
-    {
-      id: "chapter-reflection",
-      href: targets.chapterReflectionHref,
-      title: "This is your chapter reflection stop",
-      description:
-        "Leave one clean chapter reflection here instead of stuffing the notes page with extra forms. This is where your confidence, reminders, and weak spots live.",
-      ctaLabel: "Next: flashcards",
-    },
-    {
-      id: "flashcards-index",
-      href: targets.courseHref + "?view=flashcards",
-      title: "Find a flashcard deck",
-      description: "Open a unit that has flashcards to review its terms and ideas.",
-      ctaLabel: "Next",
-    },
-    {
-      id: "flashcards",
-      href: targets.flashcardsHref,
-      title: `Here are your ${targets.unitName} flashcards`,
-      description:
-        "Flashcards are for reinforcement and speed. This is the fastest way to tighten vocabulary, formulas, and details after reading.",
-      ctaLabel: "Next: key concepts",
-    },
-    {
-      id: "key-concepts",
-      href: targets.keyConceptsHref,
-      title: "Key concepts pull the unit into one reference sheet",
-      description:
-        "Use this page when you want the must-know ideas without rereading everything. It is the cleaner cram view for the unit.",
-      ctaLabel: "Next: unit exam",
-    },
-    {
-      id: "unit-exam",
-      href: targets.unitExamHref,
-      title: "Unit exams are where practice starts feeling real",
-      description:
-        "This is the bigger checkpoint: multiple choice plus FRQs when they exist, all organized around one unit instead of the whole course.",
-      ctaLabel: "Next: unit reflection",
-    },
-    {
-      id: "unit-reflection",
-      href: targets.unitReflectionHref,
-      title: "This is your unit reflection space",
-      description:
-        "Unit reflection now lives in its own place too. Use it for one useful unit-level reminder or confidence check after the bigger practice set.",
-      ctaLabel: targets.fullExamHref ? "Next: full AP mock" : "Finish tutorial",
-    },
-  ];
-
-  if (targets.fullExamHref) {
-    walkthrough.push({
-      id: "full-exam",
-      href: targets.fullExamHref,
-      title: `And this is the full AP mock exam for ${targets.courseName}`,
-      description:
-        "When students want a real pressure test, this is the closest full-course practice loop in the app.",
-      ctaLabel: "Finish tutorial",
-    });
-  }
-
-  const availability = targets.available;
-  if (!availability) return walkthrough;
-
-  const optionalSteps: Partial<Record<string, boolean>> = {
-    "chapter-quiz": availability.chapterQuiz,
-    flashcards: availability.flashcards,
-    "key-concepts": availability.keyConcepts,
-    "unit-exam": availability.unitExam,
-  };
-  return walkthrough.filter(step => optionalSteps[step.id] !== false);
-}
-
-export function getNextTutorialHref(state: TutorialState | null): string | null {
-  if (!state?.active) return null;
-  const steps = getTutorialSteps(state.targets);
-  const nextStep = steps[state.stepIndex + 1];
-  return nextStep?.href ?? null;
-}
 
 function hasExamQuestions(exam: unknown) {
   if (!exam || typeof exam !== "object") return false;
@@ -213,7 +31,6 @@ export async function buildTutorialTargets(supabase: any, selectedCourseIds: str
 
   const course = orderedCourses[0];
   if (!course) return null;
-  const courseHref = `/course/${course.slug ?? course.id}`;
 
   const { data: units } = await supabase
     .from("units")
@@ -270,28 +87,13 @@ export async function buildTutorialTargets(supabase: any, selectedCourseIds: str
 
   if (!chapter) return null;
 
-  const unitHref = `${courseHref}/unit/${unit.id}`;
-
   return {
     courseName: course.name,
     unitName: unit.name,
+    unitNumber: unit.unit_number,
     chapterName: chapter.name,
-    courseHref,
-    unitHref,
-    chapterNotesHref: `${unitHref}/chapter/${chapter.id}`,
-    chapterQuizHref: `${unitHref}/chapter/${chapter.id}/quiz`,
-    chapterReflectionHref: `/student-space?focus=chapter&courseId=${encodeURIComponent(course.id)}&unitId=${encodeURIComponent(
-      String(unit.id)
-    )}&chapterId=${encodeURIComponent(String(chapter.id))}&courseName=${encodeURIComponent(course.name)}&unitName=${encodeURIComponent(
-      unit.name
-    )}&chapterName=${encodeURIComponent(chapter.name)}&href=${encodeURIComponent(`${unitHref}/chapter/${chapter.id}`)}`,
-    flashcardsHref: `${unitHref}/flashcards`,
-    keyConceptsHref: `${unitHref}/key-concepts`,
-    unitExamHref: `${unitHref}/quiz`,
-    unitReflectionHref: `/student-space?focus=unit&courseId=${encodeURIComponent(course.id)}&unitId=${encodeURIComponent(
-      String(unit.id)
-    )}&courseName=${encodeURIComponent(course.name)}&unitName=${encodeURIComponent(unit.name)}&href=${encodeURIComponent(unitHref)}`,
-    fullExamHref: hasExamQuestions(course.full_exam) ? `${courseHref}/exam` : null,
+    notesExcerpt: typeof chapter.notes === "string" ? chapter.notes.trim().slice(0, 550) : "",
+    hasFullExam: hasExamQuestions(course.full_exam),
     available: {
       chapterQuiz: Array.isArray(chapter.quiz) && chapter.quiz.length > 0,
       flashcards: unitWithContent.flashcardCount > 0,

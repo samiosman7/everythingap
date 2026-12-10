@@ -103,7 +103,7 @@ export default function CourseUnitOrganizer({
               </Link>
             ))}
           </nav>
-          <Link href={"/setup-guide?course=" + encodeURIComponent(courseId)} className="mt-5 inline-block text-sm font-semibold theme-accent hover:underline">Take the course tour</Link>
+          <Link href={"/tutorial?course=" + encodeURIComponent(courseId)} className="mt-5 inline-block text-sm font-semibold theme-accent hover:underline">Take the course tour</Link>
         </>
       ) : (
         <div className="grid items-start gap-5 md:grid-cols-[13rem_minmax(0,1fr)]">

@@ -12,7 +12,6 @@ import {
   saveSelectedCourseIds,
 } from "@/lib/course-preferences";
 import { createClient } from "@/lib/supabase";
-import { clearTutorialState } from "@/lib/tutorial";
 import type { Course } from "@/types";
 
 const primary = "app-primary-button inline-flex items-center justify-center px-5 py-3 text-sm";
@@ -27,7 +26,6 @@ export default function OnboardingClient({ signedIn, manageCourses }: { signedIn
   const [showAccountChoice, setShowAccountChoice] = useState(false);
 
   useEffect(() => {
-    clearTutorialState();
     setSelectedIds(signedIn ? readSelectedCourseIds() : readOnboardingCourseIds() ?? []);
     let active = true;
     void (async () => {

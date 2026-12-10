@@ -11,7 +11,7 @@ type GuestModeButtonProps = {
 export default function GuestModeButton({
   className,
   label = "Continue as guest",
-  href = "/setup-guide",
+  href = "/tutorial",
 }: GuestModeButtonProps) {
   function handleGuestMode() {
     document.cookie = `${GUEST_COOKIE_NAME}=1; path=/; max-age=604800; samesite=lax`;

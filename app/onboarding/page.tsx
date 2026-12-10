@@ -8,7 +8,7 @@ export default async function OnboardingPage({
   searchParams: Promise<{ tutorial?: string; manage?: string }>;
 }) {
   const { tutorial, manage } = await searchParams;
-  if (tutorial === "1") redirect("/setup-guide");
+  if (tutorial === "1") redirect("/tutorial");
   const { userId } = await auth();
 
   return <OnboardingClient signedIn={Boolean(userId)} manageCourses={manage === "1" && Boolean(userId)} />;

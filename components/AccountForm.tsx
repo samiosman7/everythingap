@@ -57,7 +57,7 @@ export default function AccountForm({
           routing="path"
           signUpUrl="/sign-up"
           fallbackRedirectUrl="/dashboard"
-          signUpFallbackRedirectUrl="/setup-guide"
+          signUpFallbackRedirectUrl="/tutorial"
           appearance={appearance}
           fallback={fallback}
         />
@@ -66,7 +66,7 @@ export default function AccountForm({
           path="/sign-up"
           routing="path"
           signInUrl="/sign-in"
-          fallbackRedirectUrl="/setup-guide"
+          fallbackRedirectUrl="/tutorial"
           signInFallbackRedirectUrl="/dashboard"
           appearance={appearance}
           fallback={fallback}

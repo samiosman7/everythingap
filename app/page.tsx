@@ -103,7 +103,7 @@ export default function HomePage() {
             </p>
 
             <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-              <Link href={isSignedIn ? "/dashboard" : "/setup-guide"} className={browseButtonClass}>
+              <Link href={isSignedIn ? "/dashboard" : "/tutorial"} className={browseButtonClass}>
                 {isSignedIn ? "Open dashboard" : "Get started"}
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Link>

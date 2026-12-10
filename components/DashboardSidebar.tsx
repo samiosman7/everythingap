@@ -98,7 +98,7 @@ export default function DashboardSidebar({
       },
       {
         label: "Tour",
-        href: "/setup-guide",
+        href: "/tutorial",
         icon: <Sparkles className="h-5 w-5 flex-shrink-0" />,
       },
       {
